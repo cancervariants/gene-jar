@@ -385,3 +385,6 @@ def test_download_datasets_rejects_missing_nested_hdf5(tmp_path, monkeypatch):
 
     with pytest.raises(KeyError, match=r"summary_df\.h5"):
         GeneJar.download_datasets()
+
+    cache_zip = tmp_path / ".cache" / "gene-jar" / "23965261" / "output.zip"
+    assert not cache_zip.exists()

@@ -89,6 +89,7 @@ def _ensure_zip_cached(url: str, cache_path: Path, expected_checksum: str) -> Pa
 
     # Reuse only a checksum-verified archive; invalidate extracted data otherwise.
     if _verify_checksum(cache_path, expected_checksum):
+        _extract_output(cache_path, cache_path.parent, expected_checksum)
         return cache_path
     (cache_path.parent / ".extracted_checksum").unlink(missing_ok=True)
 
@@ -119,6 +120,7 @@ def _ensure_zip_cached(url: str, cache_path: Path, expected_checksum: str) -> Pa
         if not _verify_checksum(temp_path, expected_checksum):
             msg = "Downloaded Zenodo ZIP does not match the published checksum"
             raise ValueError(msg)
+        _extract_output(temp_path, cache_path.parent, expected_checksum)
         temp_path.replace(cache_path)
     finally:
         temp_path.unlink(missing_ok=True)
@@ -236,7 +238,6 @@ def load_datasets(
     zip_path = cache_dir / "output.zip"
     # Verify or download the archive, then reuse or rebuild the extracted files.
     _ensure_zip_cached(download_url, zip_path, expected_checksum)
-    _extract_output(zip_path, cache_dir, expected_checksum)
     # Load the extracted HDF5 tables into a GeneJar instance.
     data_dir = cache_dir / "output"
     dataframes = {
