@@ -1,11 +1,15 @@
 """Utilities for resolving gene symbols across multiple harmonized reference datasets."""
 
+from __future__ import annotations
+
 import ast
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import ClassVar, Literal
 
 import pandas as pd
+
+from . import datasets
 
 
 class MatchType(StrEnum):
@@ -286,7 +290,7 @@ class GeneJar:
         self.qualifier_map: dict[SymbolCategory, str] = {
             SymbolCategory.ORTHOLOG: "Matching Species",
             SymbolCategory.PHENOTYPE: "Matching Phenotype Symbol",
-            SymbolCategory.GENE_GROUP: "Matching Abbreviation",
+            SymbolCategory.GENE_GROUP: "Matching Abbreviations",
             SymbolCategory.GENE_IDENTIFIER: "Identifier Match Source",
             SymbolCategory.RELATED_GENE: "Relationship",
             SymbolCategory.GENE_NEIGHBOR: "neighbor_gene_type",
@@ -300,6 +304,24 @@ class GeneJar:
         self.rank_map: dict[SymbolCategory, int] = {
             category: rank for rank, category in enumerate(self.RANK_ORDER)
         }
+
+    @classmethod
+    def download_datasets(
+        cls,
+        version: str | None = None,
+    ) -> GeneJar:
+        """Download the latest or a selected Zenodo dataset version.
+
+        :param version: Numeric Zenodo record ID, or None for the latest version.
+        :return: GeneJar instance populated with the downloaded datasets.
+        :raises ValueError: If the version, record, URL, or checksum is invalid.
+        :raises FileNotFoundError: If required dataset files are missing.
+        :raises requests.RequestException: If a Zenodo request or download fails.
+        :raises BadZipFile: If the ZIP or nested archive is invalid.
+        :raises KeyError: If required metadata or archive members are missing.
+        :raises OSError: If a filesystem operation fails.
+        """
+        return datasets.load_datasets(cls, version=version)
 
     def symbol_categories(self) -> list[str]:
         """Return the valid individual gene symbol category names."""
@@ -596,7 +618,13 @@ class GeneJar:
         return list(dict.fromkeys(flattened))
 
     def ambiguity_check(self, symbol: str) -> AmbiguityResult:
-        """Check whether a symbol is associated with multiple primary genes."""
+        """Check whether a symbol is associated with multiple primary genes.
+
+        :param symbol: Gene symbol to check for ambiguity.
+        :return: AmbiguityResult containing the ambiguity status and gene matches.
+        :raises ValueError: If symbol matching options are invalid.
+        :raises KeyError: If required gene reference columns are missing.
+        """
         gene_match = self.resolve(
             symbol=symbol,
             match_type=MatchType.IDENTICAL,
