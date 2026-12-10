@@ -1,5 +1,7 @@
 """Utilities for resolving gene symbols across multiple harmonized reference datasets."""
 
+from __future__ import annotations
+
 import ast
 from dataclasses import dataclass
 from enum import StrEnum
